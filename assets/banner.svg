@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 180" width="800" height="180">
+  <rect width="800" height="180" rx="16" fill="#04040a"/>
+  <rect x="8" y="8" width="784" height="164" rx="12" fill="none" stroke="#2448ff" stroke-width="2.5"/>
+  <rect x="14" y="14" width="772" height="152" rx="8" fill="none" stroke="#6690ff" stroke-width="1" stroke-opacity=".35"/>
+  <text x="36" y="42" font-family="monospace" font-size="12" font-weight="bold" fill="#ffda1a" letter-spacing="2">1UP</text>
+  <text x="400" y="42" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#fcfaf2" letter-spacing="3">PAC-MAN ARCADE • T3 CODE</text>
+  <text x="764" y="42" text-anchor="end" font-family="monospace" font-size="12" font-weight="bold" fill="#00e5ff" letter-spacing="2">HIGH SCORE 333360</text>
+  <g fill="#ffb851" fill-opacity=".55">
+    <circle cx="70" cy="100" r="3.2"/><circle cx="110" cy="100" r="3.2"/><circle cx="150" cy="100" r="3.2"/>
+    <circle cx="190" cy="100" r="3.2"/><circle cx="230" cy="100" r="3.2"/><circle cx="270" cy="100" r="3.2"/>
+    <circle cx="310" cy="100" r="3.2"/><circle cx="350" cy="100" r="3.2"/><circle cx="390" cy="100" r="3.2"/>
+    <circle cx="430" cy="100" r="3.2"/><circle cx="470" cy="100" r="3.2"/><circle cx="510" cy="100" r="3.2"/>
+    <circle cx="550" cy="100" r="3.2"/><circle cx="590" cy="100" r="3.2"/><circle cx="630" cy="100" r="3.2"/>
+    <circle cx="670" cy="100" r="3.2"/><circle cx="710" cy="100" r="3.2"/>
+  </g>
+  <circle cx="744" cy="100" r="7.5" fill="#ffda1a">
+    <animate attributeName="fill-opacity" values="1;.25;1" dur=".55s" repeatCount="indefinite"/>
+  </circle>
+  <g transform="translate(0,100)">
+    <g>
+      <path d="M0,0 L12,-8.5 A14,14 0 1,0 12,8.5 Z" fill="#ffda1a">
+        <animate attributeName="d" values="M0,0 L12,-8.5 A14,14 0 1,0 12,8.5 Z;M0,0 L14,-0.4 A14,14 0 1,0 14,0.4 Z;M0,0 L12,-8.5 A14,14 0 1,0 12,8.5 Z" dur=".24s" repeatCount="indefinite"/>
+      </path>
+      <animateTransform attributeName="transform" type="translate" values="56,0;710,0;56,0" dur="12s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <path d="M-11,11 V-1 A11,11 0 0,1 11,-1 V11 L7,7.5 L3.5,11 L0,7.5 L-3.5,11 L-7,7.5 Z" fill="#ff2e4c"/>
+      <circle cx="-3.5" cy="-2" r="2.2" fill="#fff"/><circle cx="3.5" cy="-2" r="2.2" fill="#fff"/>
+      <circle cx="-2.8" cy="-2" r="1.1" fill="#1028ff"/><circle cx="4.2" cy="-2" r="1.1" fill="#1028ff"/>
+      <animateTransform attributeName="transform" type="translate" values="110,0;662,0;110,0" dur="12s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <path d="M-11,11 V-1 A11,11 0 0,1 11,-1 V11 L7,7.5 L3.5,11 L0,7.5 L-3.5,11 L-7,7.5 Z" fill="#ffb8ff"/>
+      <circle cx="-3.5" cy="-2" r="2.2" fill="#fff"/><circle cx="3.5" cy="-2" r="2.2" fill="#fff"/>
+      <circle cx="-2.8" cy="-2" r="1.1" fill="#1028ff"/><circle cx="4.2" cy="-2" r="1.1" fill="#1028ff"/>
+      <animateTransform attributeName="transform" type="translate" values="144,0;628,0;144,0" dur="12s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <path d="M-11,11 V-1 A11,11 0 0,1 11,-1 V11 L7,7.5 L3.5,11 L0,7.5 L-3.5,11 L-7,7.5 Z" fill="#00e5ff"/>
+      <circle cx="-3.5" cy="-2" r="2.2" fill="#fff"/><circle cx="3.5" cy="-2" r="2.2" fill="#fff"/>
+      <circle cx="-2.8" cy="-2" r="1.1" fill="#1028ff"/><circle cx="4.2" cy="-2" r="1.1" fill="#1028ff"/>
+      <animateTransform attributeName="transform" type="translate" values="178,0;594,0;178,0" dur="12s" repeatCount="indefinite"/>
+    </g>
+    <g>
+      <path d="M-11,11 V-1 A11,11 0 0,1 11,-1 V11 L7,7.5 L3.5,11 L0,7.5 L-3.5,11 L-7,7.5 Z" fill="#ffb851"/>
+      <circle cx="-3.5" cy="-2" r="2.2" fill="#fff"/><circle cx="3.5" cy="-2" r="2.2" fill="#fff"/>
+      <circle cx="-2.8" cy="-2" r="1.1" fill="#1028ff"/><circle cx="4.2" cy="-2" r="1.1" fill="#1028ff"/>
+      <animateTransform attributeName="transform" type="translate" values="212,0;560,0;212,0" dur="12s" repeatCount="indefinite"/>
+    </g>
+  </g>
+  <text x="400" y="152" text-anchor="middle" font-family="monospace" font-size="11" fill="#969ebc" letter-spacing="2">180s LIVE MATCH • 233/233 PELLETS • ZERO JS • PURE CSS + SVG</text>
+</svg>
