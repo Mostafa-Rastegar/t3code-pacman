@@ -130,7 +130,9 @@ fright_ticks = 0
 combo_count = 0
 
 pac_history = []
-ghost_history = {g["name"]: [] for g in ghosts}
+# Separate motion samples list (supports smooth half-ticks for eyes & 2-tick smooth glides for frightened ghosts!)
+ghost_motion = {g["name"]: [(0.0, g["pos"][0], g["pos"][1])] for g in ghosts}
+ghost_state_events = {g["name"]: [] for g in ghosts}
 pellet_eat_tick = {}
 power_eat_tick = {}
 score_popups = []
@@ -147,7 +149,7 @@ apple_eaten = None
 for tick in range(TICKS + 1):
     pac_history.append((tick, pac[0], pac[1]))
     for g in ghosts:
-        ghost_history[g["name"]].append((tick, g["pos"][0], g["pos"][1], g["state"], fright_ticks))
+        ghost_state_events[g["name"]].append((tick, g["state"], fright_ticks))
 
     if tick == TICKS:
         break
@@ -243,10 +245,13 @@ for tick in range(TICKS + 1):
 
     for g in ghosts:
         if g["state"] == "fright" and (tick % 2 == 1):
+            # Smooth half-speed glide: do NOT record a duplicate pause point;
+            # the next even-tick arrival will interpolate smoothly over 2 ticks!
             continue
 
         steps = 2 if g["state"] == "eyes" else 1
-        for _ in range(steps):
+        step_positions = []
+        for step_idx in range(steps):
             gpos = g["pos"]
             gprev = g["prev"]
 
@@ -256,14 +261,19 @@ for tick in range(TICKS + 1):
                     nxt = bfs_next_step(gpos, (13, 8), allow_house=True)
                     g["prev"] = gpos
                     g["pos"] = nxt
+                    step_positions.append((tick + 1.0, nxt))
                     if nxt == (13, 8):
                         g["state"] = "normal"
+                else:
+                    step_positions.append((tick + 1.0, gpos))
                 break
 
             elif g["state"] == "eyes":
                 nxt = bfs_next_step(gpos, g["home"], allow_house=True)
                 g["prev"] = gpos
                 g["pos"] = nxt
+                t_arr = tick + (0.5 if step_idx == 0 else 1.0)
+                step_positions.append((t_arr, nxt))
                 if nxt == g["home"]:
                     g["state"] = "house"
                     g["timer"] = 6
@@ -275,6 +285,7 @@ for tick in range(TICKS + 1):
                 nxt = max(valid, key=lambda v: get_dist(v, pac) + (0.2 if v == g["scatter"] else 0))
                 g["prev"] = gpos
                 g["pos"] = nxt
+                step_positions.append((tick + 1.0, nxt))
                 if nxt == pac or (nxt == old_pac and gpos == pac):
                     g["state"] = "eyes"
                     combo_count += 1
@@ -301,7 +312,6 @@ for tick in range(TICKS + 1):
                         target = pac if get_dist(gpos, pac) > 7 else g["scatter"]
 
                 nbs = neighbors(gpos[0], gpos[1], allow_house=False)
-                # STRICT: Never step onto Pac-Man AND never swap edges with Pac-Man!
                 safe_nbs = [v for v in nbs if v != pac and not (v == old_pac and gpos == pac)]
                 if not safe_nbs:
                     safe_nbs = [gpos]
@@ -310,6 +320,10 @@ for tick in range(TICKS + 1):
                 nxt = min(choices, key=lambda v: get_dist(v, target))
                 g["prev"] = gpos
                 g["pos"] = nxt
+                step_positions.append((tick + 1.0, nxt))
+
+        for t_arr, pos_arr in step_positions:
+            ghost_motion[g["name"]].append((t_arr, pos_arr[0], pos_arr[1]))
 
     if fright_ticks > 0:
         fright_ticks -= 1
@@ -318,6 +332,23 @@ for tick in range(TICKS + 1):
                 if g["state"] == "fright":
                     g["state"] = "normal"
 
+# Ensure every ghost motion list ends cleanly at TICKS
+for g in ghosts:
+    gm = ghost_motion[g["name"]]
+    if gm[-1][0] < TICKS:
+        gm.append((float(TICKS), gm[-1][1], gm[-1][2]))
+
+# Helper: sample ghost grid pos at integer tick for strict collision check
+def sample_pos_at_tick(motion_list, t):
+    # Find latest entry with time <= t
+    pos = (motion_list[0][1], motion_list[0][2])
+    for mt, mc, mr in motion_list:
+        if mt <= t + 1e-6:
+            pos = (mc, mr)
+        else:
+            break
+    return pos
+
 # STRICT ASSERTIONS: ZERO hostile collisions AND ZERO mid-tick edge swaps!
 hostile_same = 0
 hostile_swap = 0
@@ -325,9 +356,10 @@ for t in range(TICKS):
     p0 = (pac_history[t][1], pac_history[t][2])
     p1 = (pac_history[t+1][1], pac_history[t+1][2])
     for g in ghosts:
-        gh = ghost_history[g["name"]]
-        g0, st0 = (gh[t][1], gh[t][2]), gh[t][3]
-        g1, st1 = (gh[t+1][1], gh[t+1][2]), gh[t+1][3]
+        gm = ghost_motion[g["name"]]
+        gs = ghost_state_events[g["name"]]
+        g0, st0 = sample_pos_at_tick(gm, t), gs[t][1]
+        g1, st1 = sample_pos_at_tick(gm, t + 1), gs[t+1][1]
         if st0 == "normal" and g0 == p0:
             hostile_same += 1
         if st0 == "normal" and st1 == "normal" and g0 == p1 and g1 == p0:
@@ -342,13 +374,14 @@ def cy(row): return row * CELL + CELL // 2
 
 def compress_motion(samples):
     """samples: list of (tick, col, row). Returns (path_d, keyPoints, keyTimes) with collinear compression."""
-    # Keep first, last, and any point where velocity vector changes!
     kept = [samples[0]]
     for i in range(1, len(samples) - 1):
         t0, c0, r0 = kept[-1]
         t1, c1, r1 = samples[i]
         t2, c2, r2 = samples[i+1]
         dt1, dt2 = t1 - t0, t2 - t1
+        if dt1 <= 0 or dt2 <= 0:
+            continue
         vx1, vy1 = (c1 - c0) / dt1, (r1 - r0) / dt1
         vx2, vy2 = (c2 - c1) / dt2, (r2 - r1) / dt2
         if abs(vx1 - vx2) > 1e-6 or abs(vy1 - vy2) > 1e-6:
@@ -374,7 +407,7 @@ def compress_motion(samples):
         elif x1 == x0:
             d_parts.append(f"V{y1}")
         else:
-            d_parts.append(f"L{x1},{y1}")
+            raise AssertionError(f"Diagonal jump detected: {(x0,y0)} -> {(x1,y1)}")
     path_str = "".join(d_parts)
 
     kps = [0.0]
@@ -384,8 +417,9 @@ def compress_motion(samples):
         kps.append(acc / total_len if total_len > 0 else 0.0)
     kts = [t / TICKS for t, _, _ in kept]
 
-    kp_str = ";".join(f"{v:.3f}".rstrip("0").rstrip(".") or "0" for v in kps)
-    kt_str = ";".join(f"{v:.3f}".rstrip("0").rstrip(".") or "0" for v in kts)
+    # Use 4 decimals on keyTimes so half-ticks (0.5/600 = 0.00083) stay strictly monotonic!
+    kp_str = ";".join(f"{v:.4f}".rstrip("0").rstrip(".") or "0" for v in kps)
+    kt_str = ";".join(f"{v:.4f}".rstrip("0").rstrip(".") or "0" for v in kts)
     return path_str, kp_str, kt_str
 
 def compress_discrete_anim(vals_by_tick):
@@ -397,7 +431,7 @@ def compress_discrete_anim(vals_by_tick):
             out_v.append(vals_by_tick[t])
             out_t.append(t / TICKS)
     v_str = ";".join(out_v)
-    t_str = ";".join(f"{v:.3f}".rstrip("0").rstrip(".") or "0" for v in out_t)
+    t_str = ";".join(f"{v:.4f}".rstrip("0").rstrip(".") or "0" for v in out_t)
     return v_str, t_str
 
 def render_board_svg(bright=False):
@@ -511,6 +545,22 @@ def render_board_svg(bright=False):
             f"<circle cx='-3' cy='-2' r='1' fill='#fff'/><circle cx='3' cy='-1' r='1' fill='#fff'/><circle cx='0' cy='4' r='1' fill='#fff'/>"
             f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
         )
+    if orange_eaten:
+        s0, s1 = orange_spawn / TICKS, orange_eaten / TICKS
+        s.append(
+            f"<g transform='translate({fx},{fy})' opacity='0'>"
+            f"<circle cx='0' cy='2' r='8.5' fill='#ff9f1c' fill-opacity='{fruit_op}'/>"
+            f"<path d='M0,-6Q4,-12 7,-9' fill='none' stroke='#7cff6b' stroke-width='2.2' stroke-opacity='{fruit_op}'/>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+        )
+    if apple_eaten:
+        s0, s1 = apple_spawn / TICKS, apple_eaten / TICKS
+        s.append(
+            f"<g transform='translate({fx},{fy})' opacity='0'>"
+            f"<path d='M0,10Q-9,9 -9,0Q-9,-8 -3,-7Q0,-5 3,-7Q9,-8 9,0Q9,9 0,10Z' fill='#ff2e4c' fill-opacity='{fruit_op}'/>"
+            f"<path d='M0,-6Q2,-12 6,-11' fill='none' stroke='#7cff6b' stroke-width='2.2' stroke-opacity='{fruit_op}'/>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+        )
 
     # Score popups
     for t_pop, col, row, txt, clr in score_popups:
@@ -529,12 +579,11 @@ def render_board_svg(bright=False):
     skirt2 = "M-13,13V-2A13,13 0 0,1 13,-2V13L10,10L6.5,13L2.5,9L-2.5,13L-6.5,9L-10,13Z"
 
     for g in ghosts:
-        gh = ghost_history[g["name"]]
-        samples = [(t, c, r) for t, c, r, _, _ in gh]
-        p_str, kp_str, kt_str = compress_motion(samples)
+        p_str, kp_str, kt_str = compress_motion(ghost_motion[g["name"]])
+        gs = ghost_state_events[g["name"]]
 
         body_colors, body_op, fright_op, eyes_op = [], [], [], []
-        for t, _, _, st, ft in gh:
+        for t, st, ft in gs:
             if st == "eyes":
                 body_colors.append(g["color"]); body_op.append("0"); fright_op.append("0"); eyes_op.append(eyes_op_val)
             elif st == "fright":
