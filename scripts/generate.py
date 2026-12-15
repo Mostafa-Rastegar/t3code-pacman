@@ -400,180 +400,198 @@ def compress_discrete_anim(vals_by_tick):
     t_str = ";".join(f"{v:.3f}".rstrip("0").rstrip(".") or "0" for v in out_t)
     return v_str, t_str
 
-svg = []
-svg.append(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>")
+def render_board_svg(bright=False):
+    w_outer = ".88" if bright else ".21"
+    w_inner = ".45" if bright else ".12"
+    b_outer = ".85" if bright else ".20"
+    b_inner = ".40" if bright else ".11"
+    gh_outer = ".92" if bright else ".26"
+    gh_inner = ".48" if bright else ".14"
+    gate_op = ".95" if bright else ".45"
+    pel_op = ".90" if bright else ".28"
+    pow_hi = "1" if bright else ".65"
+    pow_lo = ".2" if bright else ".18"
+    ghost_op = ".96" if bright else ".52"
+    eyes_op_val = "1" if bright else ".78"
+    fright_op_val = "1" if bright else ".75"
+    pac_op = "1" if bright else ".62"
+    fruit_op = "1" if bright else ".68"
+    pop_op = "1" if bright else ".9"
 
-# Maze walls
-svg.append("<g fill='none' stroke-linejoin='round' stroke-linecap='round'>")
-svg.append(
-    "<path d='M8,354V20Q8,8 20,8H1100Q1112,8 1112,20V354M8,406V820Q8,832 20,832H1100Q1112,832 1112,820V406' stroke='#2b55ff' stroke-width='4' stroke-opacity='.21'/>"
-    "<path d='M16,354V24Q16,16 24,16H1096Q1104,16 1104,24V354M16,406V816Q16,824 24,824H1096Q1104,824 1104,816V406' stroke='#6690ff' stroke-width='1.5' stroke-opacity='.12'/>"
-)
-outer_r, inner_r = [], []
-for c, r, w, h in wall_blocks:
-    x, y, bw, bh = c*CELL+6, r*CELL+6, w*CELL-12, h*CELL-12
-    outer_r.append(f"<rect x='{x}' y='{y}' width='{bw}' height='{bh}' rx='10'/>")
-    inner_r.append(f"<rect x='{x+5}' y='{y+5}' width='{bw-10}' height='{bh-10}' rx='6'/>")
-svg.append(f"<g stroke='#2b55ff' stroke-width='3' stroke-opacity='.20'>{''.join(outer_r)}</g>")
-svg.append(f"<g stroke='#6690ff' stroke-width='1.2' stroke-opacity='.11'>{''.join(inner_r)}</g>")
-
-# Ghost House + pink gate
-gx, gy, gw, gh = 10*CELL+6, 9*CELL+6, 8*CELL-12, 3*CELL-12
-svg.append(
-    f"<rect x='{gx}' y='{gy}' width='{gw}' height='{gh}' rx='10' stroke='#2b55ff' stroke-width='3.2' stroke-opacity='.26'/>"
-    f"<rect x='{gx+6}' y='{gy+6}' width='{gw-12}' height='{gh-12}' rx='6' stroke='#6690ff' stroke-width='1.2' stroke-opacity='.14'/>"
-    f"<line x1='{13*CELL}' y1='{gy}' x2='{15*CELL}' y2='{gy}' stroke='#ffb8de' stroke-width='5' stroke-opacity='.45'/>"
-)
-svg.append("</g>")
-
-# Pellets (eaten pellets vanish right on contact, static pellets merged into one path!)
-svg.append("<g fill='#ffb851' fill-opacity='.28'>")
-static_d = []
-for (c, r) in sorted(pellets):
-    px, py = cx(c), cy(r)
-    if (c, r) in pellet_eat_tick:
-        ft = pellet_eat_tick[(c, r)] / TICKS
-        svg.append(
-            f"<circle cx='{px}' cy='{py}' r='3.3'>"
-            f"<animate attributeName='opacity' calcMode='discrete' values='1;0;1' keyTimes='0;{ft:.3f};.995' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
-            f"</circle>"
+    s = []
+    if bright:
+        # Framed live arcade cabinet SVG for GitHub README preview
+        s.append(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H+64}' width='{W}' height='{H+64}'>")
+        s.append(f"<rect width='{W}' height='{H+64}' rx='18' fill='#04040a'/>")
+        s.append(
+            f"<text x='36' y='40' font-family='monospace' font-size='18' font-weight='bold' fill='#ffda1a' letter-spacing='2'>1UP</text>"
+            f"<text x='{W//2}' y='40' text-anchor='middle' font-family='monospace' font-size='18' font-weight='bold' fill='#fcfaf2' letter-spacing='3'>PAC-MAN ARCADE • T3 CODE</text>"
+            f"<text x='{W-36}' y='40' text-anchor='end' font-family='monospace' font-size='18' font-weight='bold' fill='#00e5ff' letter-spacing='2'>HIGH SCORE 333360</text>"
+            f"<g transform='translate(0,56)'>"
         )
     else:
-        static_d.append(f"M{px-3},{py}a3,3 0 1,0 6,0a3,3 0 1,0 -6,0")
-if static_d:
-    svg.append(f"<path d='{''.join(static_d)}' opacity='.72'/>")
-svg.append("</g>")
+        s.append(f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>")
 
-# 4 Flashing Power Pellets
-for c, r in sorted(power_pellets_init):
-    px, py = cx(c), cy(r)
-    if (c, r) in power_eat_tick:
-        ft = power_eat_tick[(c, r)] / TICKS
-        svg.append(
-            f"<g><circle cx='{px}' cy='{py}' r='8.5' fill='#ffda1a'>"
-            f"<animate attributeName='fill-opacity' values='.65;.18;.65' dur='.5s' repeatCount='indefinite'/>"
-            f"</circle>"
-            f"<animate attributeName='opacity' calcMode='discrete' values='1;0;1' keyTimes='0;{ft:.4f};.992' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
-        )
-    else:
-        svg.append(
-            f"<circle cx='{px}' cy='{py}' r='8.5' fill='#ffda1a'>"
-            f"<animate attributeName='fill-opacity' values='.55;.16;.55' dur='.5s' repeatCount='indefinite'/>"
-            f"</circle>"
-        )
-
-# Bonus Fruits (Cherry at tick 60, Strawberry at tick 156)
-fx, fy = cx(14), cy(12)
-if cherry_eaten:
-    s0, s1 = cherry_spawn / TICKS, cherry_eaten / TICKS
-    svg.append(
-        f"<g transform='translate({fx},{fy})' opacity='0'>"
-        f"<path d='M-5,4Q-2,-8 6,-11M6,5Q7,-5 6,-11' fill='none' stroke='#7cff6b' stroke-width='2' stroke-opacity='.6'/>"
-        f"<circle cx='-5' cy='5' r='5.5' fill='#ff2e4c' fill-opacity='.68'/>"
-        f"<circle cx='6' cy='6' r='5.5' fill='#ff2e4c' fill-opacity='.68'/>"
-        f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+    # Maze walls
+    s.append("<g fill='none' stroke-linejoin='round' stroke-linecap='round'>")
+    s.append(
+        f"<path d='M8,354V20Q8,8 20,8H1100Q1112,8 1112,20V354M8,406V820Q8,832 20,832H1100Q1112,832 1112,820V406' stroke='#2b55ff' stroke-width='4' stroke-opacity='{w_outer}'/>"
+        f"<path d='M16,354V24Q16,16 24,16H1096Q1104,16 1104,24V354M16,406V816Q16,824 24,824H1096Q1104,824 1104,816V406' stroke='#6690ff' stroke-width='1.5' stroke-opacity='{w_inner}'/>"
     )
-if straw_eaten:
-    s0, s1 = straw_spawn / TICKS, straw_eaten / TICKS
-    svg.append(
-        f"<g transform='translate({fx},{fy})' opacity='0'>"
-        f"<path d='M0,10Q-9,4 -8,-4Q-7,-9 0,-8Q7,-9 8,-4Q9,4 0,10Z' fill='#ff2e4c' fill-opacity='.68'/>"
-        f"<path d='M-5,-8Q0,-12 5,-8' fill='none' stroke='#7cff6b' stroke-width='2.5' stroke-opacity='.65'/>"
-        f"<circle cx='-3' cy='-2' r='1' fill='#fff'/><circle cx='3' cy='-1' r='1' fill='#fff'/><circle cx='0' cy='4' r='1' fill='#fff'/>"
-        f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+    outer_r, inner_r = [], []
+    for c, r, w, h in wall_blocks:
+        x, y, bw, bh = c*CELL+6, r*CELL+6, w*CELL-12, h*CELL-12
+        outer_r.append(f"<rect x='{x}' y='{y}' width='{bw}' height='{bh}' rx='10'/>")
+        inner_r.append(f"<rect x='{x+5}' y='{y+5}' width='{bw-10}' height='{bh-10}' rx='6'/>")
+    s.append(f"<g stroke='#2b55ff' stroke-width='3' stroke-opacity='{b_outer}'>{''.join(outer_r)}</g>")
+    s.append(f"<g stroke='#6690ff' stroke-width='1.2' stroke-opacity='{b_inner}'>{''.join(inner_r)}</g>")
+
+    # Ghost House + pink gate
+    gx, gy, gw, gh = 10*CELL+6, 9*CELL+6, 8*CELL-12, 3*CELL-12
+    s.append(
+        f"<rect x='{gx}' y='{gy}' width='{gw}' height='{gh}' rx='10' stroke='#2b55ff' stroke-width='3.2' stroke-opacity='{gh_outer}'/>"
+        f"<rect x='{gx+6}' y='{gy+6}' width='{gw-12}' height='{gh-12}' rx='6' stroke='#6690ff' stroke-width='1.2' stroke-opacity='{gh_inner}'/>"
+        f"<line x1='{13*CELL}' y1='{gy}' x2='{15*CELL}' y2='{gy}' stroke='#ffb8de' stroke-width='5' stroke-opacity='{gate_op}'/>"
     )
+    s.append("</g>")
 
-# Score popups
-for t_pop, col, row, txt, clr in score_popups:
-    px, py = cx(col), cy(row)
-    f0 = t_pop / TICKS
-    f1 = min(0.99, (t_pop + 5) / TICKS)
-    svg.append(
-        f"<text x='{px}' y='{py+5}' text-anchor='middle' font-family='monospace' font-size='15' font-weight='bold' fill='{clr}' opacity='0'>{txt}"
-        f"<animate attributeName='opacity' calcMode='discrete' values='0;.9;0' keyTimes='0;{f0:.4f};{f1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></text>"
-    )
-
-# Entities wrapper (clean arcade stage-reset blink in final 0.5s!)
-svg.append(f"<g><animate attributeName='opacity' values='1;1;0;1' keyTimes='0;.985;.994;1' dur='{DURATION:.0f}s' repeatCount='indefinite'/>")
-
-# 4 Ghosts
-skirt1 = "M-13,13V-2A13,13 0 0,1 13,-2V13L9,9L4.5,13L0,9L-4.5,13L-9,9Z"
-skirt2 = "M-13,13V-2A13,13 0 0,1 13,-2V13L10,10L6.5,13L2.5,9L-2.5,13L-6.5,9L-10,13Z"
-
-for g in ghosts:
-    gh = ghost_history[g["name"]]
-    samples = [(t, c, r) for t, c, r, _, _ in gh]
-    p_str, kp_str, kt_str = compress_motion(samples)
-
-    body_colors = []
-    body_op = []
-    fright_op = []
-    eyes_op = []
-    for t, _, _, st, ft in gh:
-        if st == "eyes":
-            body_colors.append(g["color"])
-            body_op.append("0")
-            fright_op.append("0")
-            eyes_op.append(".92")
-        elif st == "fright":
-            # Flash blue <-> white in last 8 ticks of frightened mode!
-            if ft <= 8 and (t % 2 == 0):
-                body_colors.append("#e8ecff")
-            else:
-                body_colors.append("#2138ff")
-            body_op.append(".52")
-            fright_op.append(".75")
-            eyes_op.append("0")
+    # Pellets
+    s.append(f"<g fill='#ffb851' fill-opacity='{pel_op}'>")
+    static_d = []
+    for (c, r) in sorted(pellets):
+        px, py = cx(c), cy(r)
+        if (c, r) in pellet_eat_tick:
+            ft = pellet_eat_tick[(c, r)] / TICKS
+            s.append(
+                f"<circle cx='{px}' cy='{py}' r='3.3'>"
+                f"<animate attributeName='opacity' calcMode='discrete' values='1;0;1' keyTimes='0;{ft:.3f};.995' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+                f"</circle>"
+            )
         else:
-            body_colors.append(g["color"])
-            body_op.append(".52")
-            fright_op.append("0")
-            eyes_op.append(".78")
+            static_d.append(f"M{px-3},{py}a3,3 0 1,0 6,0a3,3 0 1,0 -6,0")
+    if static_d:
+        s.append(f"<path d='{''.join(static_d)}' opacity='.72'/>")
+    s.append("</g>")
 
-    bc_v, bc_t = compress_discrete_anim(body_colors)
-    bo_v, bo_t = compress_discrete_anim(body_op)
-    fo_v, fo_t = compress_discrete_anim(fright_op)
-    eo_v, eo_t = compress_discrete_anim(eyes_op)
+    # 4 Flashing Power Pellets
+    for c, r in sorted(power_pellets_init):
+        px, py = cx(c), cy(r)
+        if (c, r) in power_eat_tick:
+            ft = power_eat_tick[(c, r)] / TICKS
+            s.append(
+                f"<g><circle cx='{px}' cy='{py}' r='8.5' fill='#ffda1a'>"
+                f"<animate attributeName='fill-opacity' values='{pow_hi};{pow_lo};{pow_hi}' dur='.5s' repeatCount='indefinite'/>"
+                f"</circle>"
+                f"<animate attributeName='opacity' calcMode='discrete' values='1;0;1' keyTimes='0;{ft:.4f};.992' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+            )
+        else:
+            s.append(
+                f"<circle cx='{px}' cy='{py}' r='8.5' fill='#ffda1a'>"
+                f"<animate attributeName='fill-opacity' values='{pow_hi};{pow_lo};{pow_hi}' dur='.5s' repeatCount='indefinite'/>"
+                f"</circle>"
+            )
 
-    svg.append(
-        f"<g>"
-        f"<path d='{skirt1}' fill='{g['color']}' fill-opacity='.52'>"
-        f"<animate attributeName='d' values='{skirt1};{skirt2};{skirt1}' dur='.3s' repeatCount='indefinite'/>"
-        f"<animate attributeName='fill' calcMode='discrete' values='{bc_v}' keyTimes='{bc_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
-        f"<animate attributeName='fill-opacity' calcMode='discrete' values='{bo_v}' keyTimes='{bo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+    # Bonus Fruits
+    fx, fy = cx(14), cy(12)
+    if cherry_eaten:
+        s0, s1 = cherry_spawn / TICKS, cherry_eaten / TICKS
+        s.append(
+            f"<g transform='translate({fx},{fy})' opacity='0'>"
+            f"<path d='M-5,4Q-2,-8 6,-11M6,5Q7,-5 6,-11' fill='none' stroke='#7cff6b' stroke-width='2' stroke-opacity='{fruit_op}'/>"
+            f"<circle cx='-5' cy='5' r='5.5' fill='#ff2e4c' fill-opacity='{fruit_op}'/>"
+            f"<circle cx='6' cy='6' r='5.5' fill='#ff2e4c' fill-opacity='{fruit_op}'/>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+        )
+    if straw_eaten:
+        s0, s1 = straw_spawn / TICKS, straw_eaten / TICKS
+        s.append(
+            f"<g transform='translate({fx},{fy})' opacity='0'>"
+            f"<path d='M0,10Q-9,4 -8,-4Q-7,-9 0,-8Q7,-9 8,-4Q9,4 0,10Z' fill='#ff2e4c' fill-opacity='{fruit_op}'/>"
+            f"<path d='M-5,-8Q0,-12 5,-8' fill='none' stroke='#7cff6b' stroke-width='2.5' stroke-opacity='{fruit_op}'/>"
+            f"<circle cx='-3' cy='-2' r='1' fill='#fff'/><circle cx='3' cy='-1' r='1' fill='#fff'/><circle cx='0' cy='4' r='1' fill='#fff'/>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='0;1;0' keyTimes='0;{s0:.4f};{s1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></g>"
+        )
+
+    # Score popups
+    for t_pop, col, row, txt, clr in score_popups:
+        px, py = cx(col), cy(row)
+        f0 = t_pop / TICKS
+        f1 = min(0.99, (t_pop + 5) / TICKS)
+        s.append(
+            f"<text x='{px}' y='{py+5}' text-anchor='middle' font-family='monospace' font-size='15' font-weight='bold' fill='{clr}' opacity='0'>{txt}"
+            f"<animate attributeName='opacity' calcMode='discrete' values='0;{pop_op};0' keyTimes='0;{f0:.4f};{f1:.4f}' dur='{DURATION:.0f}s' repeatCount='indefinite'/></text>"
+        )
+
+    # Entities wrapper
+    s.append(f"<g><animate attributeName='opacity' values='1;1;0;1' keyTimes='0;.985;.994;1' dur='{DURATION:.0f}s' repeatCount='indefinite'/>")
+
+    skirt1 = "M-13,13V-2A13,13 0 0,1 13,-2V13L9,9L4.5,13L0,9L-4.5,13L-9,9Z"
+    skirt2 = "M-13,13V-2A13,13 0 0,1 13,-2V13L10,10L6.5,13L2.5,9L-2.5,13L-6.5,9L-10,13Z"
+
+    for g in ghosts:
+        gh = ghost_history[g["name"]]
+        samples = [(t, c, r) for t, c, r, _, _ in gh]
+        p_str, kp_str, kt_str = compress_motion(samples)
+
+        body_colors, body_op, fright_op, eyes_op = [], [], [], []
+        for t, _, _, st, ft in gh:
+            if st == "eyes":
+                body_colors.append(g["color"]); body_op.append("0"); fright_op.append("0"); eyes_op.append(eyes_op_val)
+            elif st == "fright":
+                body_colors.append("#e8ecff" if (ft <= 8 and t % 2 == 0) else "#2138ff")
+                body_op.append(ghost_op); fright_op.append(fright_op_val); eyes_op.append("0")
+            else:
+                body_colors.append(g["color"]); body_op.append(ghost_op); fright_op.append("0"); eyes_op.append(eyes_op_val)
+
+        bc_v, bc_t = compress_discrete_anim(body_colors)
+        bo_v, bo_t = compress_discrete_anim(body_op)
+        fo_v, fo_t = compress_discrete_anim(fright_op)
+        eo_v, eo_t = compress_discrete_anim(eyes_op)
+
+        s.append(
+            f"<g>"
+            f"<path d='{skirt1}' fill='{g['color']}' fill-opacity='{ghost_op}'>"
+            f"<animate attributeName='d' values='{skirt1};{skirt2};{skirt1}' dur='.3s' repeatCount='indefinite'/>"
+            f"<animate attributeName='fill' calcMode='discrete' values='{bc_v}' keyTimes='{bc_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+            f"<animate attributeName='fill-opacity' calcMode='discrete' values='{bo_v}' keyTimes='{bo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+            f"</path>"
+            f"<g opacity='{eyes_op_val}'>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='{eo_v}' keyTimes='{eo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+            f"<ellipse cx='-4.5' cy='-3' rx='3.2' ry='4.2' fill='#fff8e8'/>"
+            f"<ellipse cx='4.5' cy='-3' rx='3.2' ry='4.2' fill='#fff8e8'/>"
+            f"<circle cx='-3.5' cy='-3' r='1.7' fill='#1028ff'/>"
+            f"<circle cx='5.5' cy='-3' r='1.7' fill='#1028ff'/>"
+            f"</g>"
+            f"<g opacity='0'>"
+            f"<animate attributeName='opacity' calcMode='discrete' values='{fo_v}' keyTimes='{fo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+            f"<circle cx='-4.5' cy='-3' r='2' fill='#ffd6c2'/>"
+            f"<circle cx='4.5' cy='-3' r='2' fill='#ffd6c2'/>"
+            f"<path d='M-8,5L-5,2.5L-2,5L1,2.5L4,5L7,2.5' fill='none' stroke='#ffd6c2' stroke-width='1.8' stroke-linecap='round'/>"
+            f"</g>"
+            f"<animateMotion dur='{DURATION:.0f}s' repeatCount='indefinite' calcMode='linear' path='{p_str}' keyPoints='{kp_str}' keyTimes='{kt_str}'/>"
+            f"</g>"
+        )
+
+    pac_p, pac_kp, pac_kt = compress_motion(pac_history)
+    m_open = "M0,0L12,-8.5A14.5,14.5 0 1,0 12,8.5Z"
+    m_mid  = "M0,0L14,-3.5A14.5,14.5 0 1,0 14,3.5Z"
+    m_shut = "M0,0L14.5,-.4A14.5,14.5 0 1,0 14.5,.4Z"
+    s.append(
+        f"<g><path d='{m_open}' fill='#ffda1a' fill-opacity='{pac_op}'>"
+        f"<animate attributeName='d' values='{m_open};{m_mid};{m_shut};{m_mid};{m_open}' dur='.24s' repeatCount='indefinite'/>"
         f"</path>"
-        f"<g opacity='.88'>"
-        f"<animate attributeName='opacity' calcMode='discrete' values='{eo_v}' keyTimes='{eo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
-        f"<ellipse cx='-4.5' cy='-3' rx='3.2' ry='4.2' fill='#fff8e8'/>"
-        f"<ellipse cx='4.5' cy='-3' rx='3.2' ry='4.2' fill='#fff8e8'/>"
-        f"<circle cx='-3.5' cy='-3' r='1.7' fill='#1028ff'/>"
-        f"<circle cx='5.5' cy='-3' r='1.7' fill='#1028ff'/>"
-        f"</g>"
-        f"<g opacity='0'>"
-        f"<animate attributeName='opacity' calcMode='discrete' values='{fo_v}' keyTimes='{fo_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
-        f"<circle cx='-4.5' cy='-3' r='2' fill='#ffd6c2'/>"
-        f"<circle cx='4.5' cy='-3' r='2' fill='#ffd6c2'/>"
-        f"<path d='M-8,5L-5,2.5L-2,5L1,2.5L4,5L7,2.5' fill='none' stroke='#ffd6c2' stroke-width='1.8' stroke-linecap='round'/>"
-        f"</g>"
-        f"<animateMotion dur='{DURATION:.0f}s' repeatCount='indefinite' calcMode='linear' path='{p_str}' keyPoints='{kp_str}' keyTimes='{kt_str}'/>"
+        f"<animateMotion dur='{DURATION:.0f}s' repeatCount='indefinite' rotate='auto' calcMode='linear' path='{pac_p}' keyPoints='{pac_kp}' keyTimes='{pac_kt}'/>"
         f"</g>"
     )
 
-# Pac-Man
-pac_p, pac_kp, pac_kt = compress_motion(pac_history)
-m_open = "M0,0L12,-8.5A14.5,14.5 0 1,0 12,8.5Z"
-m_mid  = "M0,0L14,-3.5A14.5,14.5 0 1,0 14,3.5Z"
-m_shut = "M0,0L14.5,-.4A14.5,14.5 0 1,0 14.5,.4Z"
-svg.append(
-    f"<g><path d='{m_open}' fill='#ffda1a' fill-opacity='.62'>"
-    f"<animate attributeName='d' values='{m_open};{m_mid};{m_shut};{m_mid};{m_open}' dur='.24s' repeatCount='indefinite'/>"
-    f"</path>"
-    f"<animateMotion dur='{DURATION:.0f}s' repeatCount='indefinite' rotate='auto' calcMode='linear' path='{pac_p}' keyPoints='{pac_kp}' keyTimes='{pac_kt}'/>"
-    f"</g>"
-)
+    s.append("</g>")
+    if bright:
+        s.append("</g>")
+    s.append("</svg>")
+    return "".join(s)
 
-svg.append("</g></svg>")
-board_svg = "".join(svg)
+board_svg = render_board_svg(bright=False)
+banner_svg = render_board_svg(bright=True)
 board_uri = urllib.parse.quote(board_svg, safe=":/,;=()'-")
 
 # --- Build Sidebar Pac-Man Arcade Menu Footer Art SVG ---
@@ -900,6 +918,9 @@ assert len(css) < 100000, f"CSS too large: {len(css)}"
 from pathlib import Path
 
 p = Path(__file__).resolve().parent.parent / "pacman.json"
+banner_p = Path(__file__).resolve().parent.parent / "assets" / "banner.svg"
+banner_p.parent.mkdir(parents=True, exist_ok=True)
+banner_p.write_text(banner_svg)
 data = json.load(open(p))
 # Boost text contrast across all roles for effortless readability
 data["colors"].update({
