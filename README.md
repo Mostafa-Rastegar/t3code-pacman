@@ -27,7 +27,7 @@ Download [`pacman.json`](https://raw.githubusercontent.com/mmahdishokri/t3code-p
 
 ## Highlights
 
-- **Real simulated gameplay:** Baked into pure CSS + SVG SMIL — **233/233 pellets**, **4/4 Power Pellets**, frightened ghosts with blue/white warning flashes, escalating score popups (`200` / `400`), eyes racing back to the Ghost House, and bonus fruits.
+- **Real 3-minute simulated match (180s):** Baked into pure CSS + SVG SMIL — **233/233 pellets**, **4/4 Power Pellets**, frightened ghosts with blue/white warning flashes, escalating score popups (`200` / `400`), eyes racing back to the Ghost House, and bonus fruits.
 - **Zero illegal pass-throughs:** Verified across every tick (0 hostile collisions, 0 mid-tick edge swaps).
 - **Arcade menu sidebar:** CRT bezel, `1UP / HIGH SCORE` cabinet footer, and glowing Pac-Man thread cursors on hover & active selection.
 - **High-contrast reading scrim:** Translucent dark CRT backing behind messages so text stays razor-sharp over the live maze.
