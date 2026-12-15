@@ -62,6 +62,12 @@ def neighbors(c, r, allow_house=False, is_pac=False):
     res = []
     for dc, dr in [(1,0), (-1,0), (0,1), (0,-1)]:
         nc, nr = c + dc, r + dr
+        # Classic Pac-Man Warp Tunnel on row 9!
+        if r == 9 and dr == 0:
+            if nc < 0:
+                nc = COLS - 1
+            elif nc >= COLS:
+                nc = 0
         if is_pac:
             if is_open_pac(nc, nr):
                 res.append((nc, nr))
@@ -373,22 +379,45 @@ def cx(col): return col * CELL + CELL // 2
 def cy(row): return row * CELL + CELL // 2
 
 def compress_motion(samples):
-    """samples: list of (tick, col, row). Returns (path_d, keyPoints, keyTimes) with collinear compression."""
-    kept = [samples[0]]
-    for i in range(1, len(samples) - 1):
-        t0, c0, r0 = kept[-1]
+    """samples: list of (tick, col, row). Supports row-9 warp tunnel seamlessly!
+    Returns (path_d, keyPoints, keyTimes, warp_intervals)."""
+    # First expand any warp-tunnel wraps (0,9)<->(27,9) into clean off-edge exit + instant hidden jump + off-edge entry!
+    expanded = [samples[0]]
+    warp_intervals = []
+    for i in range(1, len(samples)):
+        t0, c0, r0 = expanded[-1]
         t1, c1, r1 = samples[i]
-        t2, c2, r2 = samples[i+1]
+        if r0 == 9 and r1 == 9 and abs(c1 - c0) > 20:
+            # Warp tunnel crossing!
+            dt = t1 - t0
+            exit_c = -0.6 if c0 == 0 else COLS - 0.4
+            enter_c = COLS - 0.4 if c1 == COLS - 1 else -0.6
+            t_out = t0 + dt * 0.48
+            t_in = t0 + dt * 0.52
+            expanded.append((t_out, exit_c, 9))
+            expanded.append((t_in, enter_c, 9))
+            warp_intervals.append((t_out / TICKS, t_in / TICKS))
+        expanded.append((t1, c1, r1))
+
+    kept = [expanded[0]]
+    for i in range(1, len(expanded) - 1):
+        t0, c0, r0 = kept[-1]
+        t1, c1, r1 = expanded[i]
+        t2, c2, r2 = expanded[i+1]
         dt1, dt2 = t1 - t0, t2 - t1
         if dt1 <= 0 or dt2 <= 0:
+            continue
+        # Never drop warp boundary points
+        if c1 < 0 or c1 > COLS - 1 or abs(c1 - c0) > 20 or abs(c2 - c1) > 20:
+            kept.append(expanded[i])
             continue
         vx1, vy1 = (c1 - c0) / dt1, (r1 - r0) / dt1
         vx2, vy2 = (c2 - c1) / dt2, (r2 - r1) / dt2
         if abs(vx1 - vx2) > 1e-6 or abs(vy1 - vy2) > 1e-6:
-            kept.append(samples[i])
-    kept.append(samples[-1])
+            kept.append(expanded[i])
+    kept.append(expanded[-1])
 
-    pts = [(cx(c), cy(r)) for _, c, r in kept]
+    pts = [(round(c * CELL + CELL / 2, 1), round(r * CELL + CELL / 2, 1)) for _, c, r in kept]
     seg_lens = []
     total_len = 0.0
     for i in range(len(pts) - 1):
@@ -396,16 +425,19 @@ def compress_motion(samples):
         seg_lens.append(d)
         total_len += d
 
-    d_parts = [f"M{pts[0][0]},{pts[0][1]}"]
+    def fmt(n):
+        return f"{n:.1f}".rstrip("0").rstrip(".") or "0"
+
+    d_parts = [f"M{fmt(pts[0][0])},{fmt(pts[0][1])}"]
     for i in range(1, len(pts)):
         x0, y0 = pts[i-1]
         x1, y1 = pts[i]
         if x1 == x0 and y1 == y0:
             continue
         elif y1 == y0:
-            d_parts.append(f"H{x1}")
+            d_parts.append(f"H{fmt(x1)}")
         elif x1 == x0:
-            d_parts.append(f"V{y1}")
+            d_parts.append(f"V{fmt(y1)}")
         else:
             raise AssertionError(f"Diagonal jump detected: {(x0,y0)} -> {(x1,y1)}")
     path_str = "".join(d_parts)
@@ -417,10 +449,22 @@ def compress_motion(samples):
         kps.append(acc / total_len if total_len > 0 else 0.0)
     kts = [t / TICKS for t, _, _ in kept]
 
-    # Use 4 decimals on keyTimes so half-ticks (0.5/600 = 0.00083) stay strictly monotonic!
     kp_str = ";".join(f"{v:.4f}".rstrip("0").rstrip(".") or "0" for v in kps)
     kt_str = ";".join(f"{v:.4f}".rstrip("0").rstrip(".") or "0" for v in kts)
-    return path_str, kp_str, kt_str
+    return path_str, kp_str, kt_str, warp_intervals
+
+def build_warp_opacity_anim(warp_intervals):
+    if not warp_intervals:
+        return ""
+    vals = ["1"]
+    kts = ["0"]
+    for t0, t1 in warp_intervals:
+        vals.extend(["0", "1"])
+        kts.extend([f"{t0:.4f}".rstrip("0").rstrip("."), f"{t1:.4f}".rstrip("0").rstrip(".")])
+    return (
+        f"<animate attributeName='opacity' calcMode='discrete' "
+        f"values='{';'.join(vals)}' keyTimes='{';'.join(kts)}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
+    )
 
 def compress_discrete_anim(vals_by_tick):
     """Compress per-tick discrete values into minimal (values, keyTimes) for calcMode='discrete'."""
@@ -579,7 +623,7 @@ def render_board_svg(bright=False):
     skirt2 = "M-13,13V-2A13,13 0 0,1 13,-2V13L10,10L6.5,13L2.5,9L-2.5,13L-6.5,9L-10,13Z"
 
     for g in ghosts:
-        p_str, kp_str, kt_str = compress_motion(ghost_motion[g["name"]])
+        p_str, kp_str, kt_str, g_warps = compress_motion(ghost_motion[g["name"]])
         gs = ghost_state_events[g["name"]]
 
         body_colors, body_op, fright_op, eyes_op = [], [], [], []
@@ -598,7 +642,7 @@ def render_board_svg(bright=False):
         eo_v, eo_t = compress_discrete_anim(eyes_op)
 
         s.append(
-            f"<g>"
+            f"<g>{build_warp_opacity_anim(g_warps)}"
             f"<path d='{skirt1}' fill='{g['color']}' fill-opacity='{ghost_op}'>"
             f"<animate attributeName='d' values='{skirt1};{skirt2};{skirt1}' dur='.3s' repeatCount='indefinite'/>"
             f"<animate attributeName='fill' calcMode='discrete' values='{bc_v}' keyTimes='{bc_t}' dur='{DURATION:.0f}s' repeatCount='indefinite'/>"
@@ -621,12 +665,12 @@ def render_board_svg(bright=False):
             f"</g>"
         )
 
-    pac_p, pac_kp, pac_kt = compress_motion(pac_history)
+    pac_p, pac_kp, pac_kt, pac_warps = compress_motion(pac_history)
     m_open = "M0,0L12,-8.5A14.5,14.5 0 1,0 12,8.5Z"
     m_mid  = "M0,0L14,-3.5A14.5,14.5 0 1,0 14,3.5Z"
     m_shut = "M0,0L14.5,-.4A14.5,14.5 0 1,0 14.5,.4Z"
     s.append(
-        f"<g><path d='{m_open}' fill='#ffda1a' fill-opacity='{pac_op}'>"
+        f"<g>{build_warp_opacity_anim(pac_warps)}<path d='{m_open}' fill='#ffda1a' fill-opacity='{pac_op}'>"
         f"<animate attributeName='d' values='{m_open};{m_mid};{m_shut};{m_mid};{m_open}' dur='.24s' repeatCount='indefinite'/>"
         f"</path>"
         f"<animateMotion dur='{DURATION:.0f}s' repeatCount='indefinite' rotate='auto' calcMode='linear' path='{pac_p}' keyPoints='{pac_kp}' keyTimes='{pac_kt}'/>"

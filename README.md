@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/live-maze.svg?v=2" alt="Pac-Man Arcade for T3 Code" width="100%" />
+  <img src="assets/live-maze.svg?v=3" alt="Pac-Man Arcade for T3 Code" width="100%" />
 </p>
 
 # t3code-pacman
