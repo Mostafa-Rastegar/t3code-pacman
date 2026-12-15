@@ -918,7 +918,7 @@ assert len(css) < 100000, f"CSS too large: {len(css)}"
 from pathlib import Path
 
 p = Path(__file__).resolve().parent.parent / "pacman.json"
-banner_p = Path(__file__).resolve().parent.parent / "assets" / "banner.svg"
+banner_p = Path(__file__).resolve().parent.parent / "assets" / "live-maze.svg"
 banner_p.parent.mkdir(parents=True, exist_ok=True)
 banner_p.write_text(banner_svg)
 data = json.load(open(p))
