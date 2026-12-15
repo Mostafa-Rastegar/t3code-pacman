@@ -692,6 +692,13 @@ pac_cursor_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' wi
 pac_cursor_uri = urllib.parse.quote(pac_cursor_svg, safe=":/,;=()'-")
 
 
+def _encode_inline_svg(svg: str) -> str:
+    import re
+    compact = re.sub(r"<!--.*?-->", "", svg, flags=re.S)
+    compact = re.sub(r"\s+", " ", compact).replace("> <", "><").strip()
+    return urllib.parse.quote(compact, safe=":/,;=!$&()*+-._~'")
+
+
 def _minify_css(raw_css: str) -> str:
     import re
     out = re.sub(r"/\*.*?\*/", "", raw_css, flags=re.S)
@@ -699,7 +706,33 @@ def _minify_css(raw_css: str) -> str:
     # Preserve descendant spaces before pseudo-classes (:not) and pseudo-elements (::-webkit-scrollbar)
     out = re.sub(r"\s*([{};,>+~])\s*", r"\1", out)
     out = re.sub(r":\s+", ":", out)
+    out = re.sub(r"\b0\.(\d+)", r".\1", out)
+    out = out.replace(" !important", "!important")
     return out.replace(";}", "}").strip()
+
+
+# Classic arcade footer HUD (3 Pac-Man lives + READY! + strawberry & cherries)
+footer_hud_svg = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 28" width="260" height="28">
+  <rect x=".5" y=".5" width="259" height="27" rx="6" fill="#070a18" stroke="#2444e8" stroke-opacity=".55" stroke-width="1"/>
+  <g transform="translate(17,14)"><path d="M0,0L5.4,-3.4A6.4,6.4 0 1,0 5.4,3.4Z" fill="#ffda1a"/></g>
+  <g transform="translate(34,14)"><path d="M0,0L5.4,-3.4A6.4,6.4 0 1,0 5.4,3.4Z" fill="#ffda1a"/></g>
+  <g transform="translate(51,14)"><path d="M0,0L5.4,-3.4A6.4,6.4 0 1,0 5.4,3.4Z" fill="#ffda1a" fill-opacity=".85"/></g>
+  <circle cx="69" cy="14" r="1.6" fill="#f5c276" fill-opacity=".55"/><circle cx="79" cy="14" r="1.6" fill="#f5c276" fill-opacity=".55"/>
+  <text x="130" y="18" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="800" font-size="11" letter-spacing="2.2" fill="#ffda1a">READY!</text>
+  <circle cx="181" cy="14" r="1.6" fill="#f5c276" fill-opacity=".55"/><circle cx="191" cy="14" r="1.6" fill="#f5c276" fill-opacity=".55"/>
+  <g transform="translate(210,15)"><path d="M0,6.5Q-5,2.8-4.5,-2Q-4,-5 0,-4.5Q4,-5 4.5,-2Q5,2.8 0,6.5Z" fill="#ff2e4c"/><path d="M-3,-4.5Q0,-7.5 3,-4.5" fill="none" stroke="#68cc78" stroke-width="1.6" stroke-linecap="round"/><circle cx="-1.8" cy="-.8" r=".7" fill="#ffe6c0"/><circle cx="1.8" cy="-.4" r=".7" fill="#ffe6c0"/><circle cx="0" cy="2.2" r=".7" fill="#ffe6c0"/></g>
+  <g transform="translate(232,15)"><path d="M-4,-1Q-1,-8.5 6.5,-9.5M4.5,0Q5.5,-6.5 6.5,-9.5" fill="none" stroke="#68cc78" stroke-width="1.6" stroke-linecap="round"/><circle cx="-4.2" cy="2.8" r="4.3" fill="#ff2e4c"/><circle cx="4.2" cy="3.8" r="4.3" fill="#d9203d"/></g>
+</svg>
+"""
+
+# Peeking Blinky ghost (normal idle state) + Frightened blue ghost (Power Pellet mode on composer focus)
+ghost_idle_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20' width='22' height='20'><path d='M2,19L2,9A9,9 0 0,1 20,9L20,19L17,16.5L14,19L11,16.5L8,19L5,16.5Z' fill='#ff2e4c'/><circle cx='7.5' cy='8.5' r='2.5' fill='#fff8ee'/><circle cx='14.5' cy='8.5' r='2.5' fill='#fff8ee'/><circle cx='6.8' cy='8.8' r='1.2' fill='#1c347a'/><circle cx='13.8' cy='8.8' r='1.2' fill='#1c347a'/></svg>"
+ghost_scared_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 20' width='22' height='20'><path d='M2,19L2,9A9,9 0 0,1 20,9L20,19L17,16.5L14,19L11,16.5L8,19L5,16.5Z' fill='#2f5bff'/><circle cx='7.8' cy='8.5' r='1.5' fill='#f5d9c6'/><circle cx='14.2' cy='8.5' r='1.5' fill='#f5d9c6'/><path d='M5,13.5L7.5,11.8L10,13.5L12.5,11.8L15,13.5L17,12' fill='none' stroke='#f5d9c6' stroke-width='1.5' stroke-linecap='round'/></svg>"
+
+footer_hud_uri = _encode_inline_svg(footer_hud_svg)
+ghost_idle_uri = _encode_inline_svg(ghost_idle_svg)
+ghost_scared_uri = _encode_inline_svg(ghost_scared_svg)
 
 
 raw_css = f"""@keyframes pacman-crt-glow {{
@@ -715,6 +748,27 @@ raw_css = f"""@keyframes pacman-crt-glow {{
       0 6px 26px rgba(0, 0, 0, 0.58),
       0 0 20px rgba(47, 91, 255, 0.36);
   }}
+}}
+
+@keyframes pacman-ghost-bob {{
+  0%, 100% {{ transform: translateY(0); }}
+  50% {{ transform: translateY(-2.5px); }}
+}}
+
+@keyframes pacman-ghost-scared {{
+  0%, 100% {{ transform: translateY(-3px) scale(1.04); filter: drop-shadow(0 0 6px rgba(47, 91, 255, 0.70)); }}
+  50% {{ transform: translateY(-1px) scale(0.98); filter: drop-shadow(0 0 8px rgba(255, 218, 26, 0.55)); }}
+}}
+
+@keyframes pacman-score-pop {{
+  0% {{ opacity: 0; transform: translateY(4px) scale(0.85); }}
+  25% {{ opacity: 1; transform: translateY(-4px) scale(1.04); }}
+  100% {{ opacity: 0; transform: translateY(-14px) scale(1); }}
+}}
+
+@keyframes pacman-pellet-march {{
+  from {{ background-position: 0 50%; }}
+  to {{ background-position: -24px 50%; }}
 }}
 
 /* Balanced 180s Pac-Man Arcade Gameplay Backdrop + Subtle CRT Veil */
@@ -840,6 +894,66 @@ raw_css = f"""@keyframes pacman-crt-glow {{
   box-shadow: 0 0 8px rgba(41, 82, 220, 0.22), inset 0 1px 0 rgba(255, 218, 26, 0.22) !important;
 }}
 
+/* Working / Loading Pac-Man Pellet-Chomp Progress Bar */
+.dark [data-sidebar-row="shelf:working"],
+.dark [data-timeline-loading] {{
+  position: relative !important;
+}}
+
+.dark [data-sidebar-row="shelf:working"]::after,
+.dark [data-timeline-loading]::after {{
+  content: "" !important;
+  position: absolute !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: 2px !important;
+  height: 3px !important;
+  border-radius: 999px !important;
+  background-image: radial-gradient(circle, rgba(255, 218, 26, 0.78) 1.4px, transparent 1.6px) !important;
+  background-size: 12px 3px !important;
+  animation: pacman-pellet-march 0.9s linear infinite !important;
+  pointer-events: none !important;
+}}
+
+/* Interactive Arcade Footer HUD + Hover +200 Score Popup */
+.dark [data-slot="sidebar-footer"] {{
+  position: relative !important;
+  border-top: 1px solid rgba(56, 100, 232, 0.32) !important;
+  background: linear-gradient(180deg, rgba(10, 14, 34, 0.86) 0%, rgba(5, 6, 13, 0.96) 100%) !important;
+}}
+
+.dark [data-slot="sidebar-footer"]::before {{
+  content: "" !important;
+  display: block !important;
+  width: 100% !important;
+  height: 28px !important;
+  margin: 2px 0 6px 0 !important;
+  background: url("data:image/svg+xml,{footer_hud_uri}") center / contain no-repeat !important;
+  transition: transform 160ms ease !important;
+  pointer-events: none !important;
+}}
+
+.dark [data-slot="sidebar-footer"]:hover::before {{
+  transform: scale(1.015) !important;
+}}
+
+.dark [data-slot="sidebar-footer"]::after {{
+  content: "+200" !important;
+  position: absolute !important;
+  right: 18px !important;
+  top: 2px !important;
+  font: 800 10px/1 ui-monospace, Menlo, monospace !important;
+  letter-spacing: 0.08em !important;
+  color: #00e5ff !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}}
+
+.dark [data-slot="sidebar-footer"]:hover::after {{
+  animation: pacman-score-pop 0.85s ease-out forwards !important;
+}}
+
 /* Chat Header */
 .dark [data-chat-header] {{
   background: rgba(8, 10, 20, 0.92) !important;
@@ -851,8 +965,9 @@ raw_css = f"""@keyframes pacman-crt-glow {{
     0 2px 12px rgba(0, 0, 0, 0.36) !important;
 }}
 
-/* Refined Maze-Framed Composer Card */
+/* Refined Maze-Framed Composer Card + Reactive Power-Pellet Peeking Ghost */
 .dark [data-slot="composer-host"] {{
+  position: relative !important;
   background: rgba(9, 12, 24, 0.94) !important;
   backdrop-filter: blur(14px) !important;
   -webkit-backdrop-filter: blur(14px) !important;
@@ -864,9 +979,34 @@ raw_css = f"""@keyframes pacman-crt-glow {{
   transition: border-color 160ms ease, box-shadow 160ms ease !important;
 }}
 
+.dark [data-slot="composer-host"]::before {{
+  content: "" !important;
+  position: absolute !important;
+  top: -17px !important;
+  right: 18px !important;
+  width: 20px !important;
+  height: 18px !important;
+  background: url("data:image/svg+xml,{ghost_idle_uri}") center / contain no-repeat !important;
+  opacity: 0.86 !important;
+  animation: pacman-ghost-bob 2.8s ease-in-out infinite !important;
+  transition: transform 180ms ease, opacity 180ms ease !important;
+  pointer-events: none !important;
+}}
+
+.dark [data-slot="composer-host"]:hover::before {{
+  transform: translateY(3px) !important;
+  opacity: 0.96 !important;
+}}
+
 .dark [data-slot="composer-host"]:focus-within {{
-  border-color: rgba(94, 138, 248, 0.72) !important;
+  border-color: rgba(255, 218, 26, 0.58) !important;
   animation: pacman-crt-glow 4.2s ease-in-out infinite !important;
+}}
+
+.dark [data-slot="composer-host"]:focus-within::before {{
+  background: url("data:image/svg+xml,{ghost_scared_uri}") center / contain no-repeat !important;
+  opacity: 1 !important;
+  animation: pacman-ghost-scared 1.6s ease-in-out infinite !important;
 }}
 
 /* User Message Bubble */
@@ -1034,7 +1174,11 @@ raw_css = f"""@keyframes pacman-crt-glow {{
     background-size: auto, 100% 100% !important;
   }}
 
-  .dark [data-slot="composer-host"]:focus-within {{
+  .dark [data-slot="composer-host"]:focus-within,
+  .dark [data-slot="composer-host"]::before,
+  .dark [data-slot="sidebar-footer"]:hover::after,
+  .dark [data-timeline-loading]::after,
+  .dark [data-sidebar-row="shelf:working"]::after {{
     animation: none !important;
   }}
 }}
