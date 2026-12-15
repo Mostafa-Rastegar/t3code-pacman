@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/live-maze.svg?v=3" alt="Pac-Man Arcade for T3 Code" width="100%" />
+  <img src="assets/pacman-live.svg" alt="Pac-Man Arcade for T3 Code" width="100%" />
 </p>
 
 # t3code-pacman
@@ -38,4 +38,4 @@ Download [`pacman.json`](https://raw.githubusercontent.com/mmahdishokri/t3code-p
 python3 scripts/generate.py
 ```
 
-Runs the simulator, verifies zero wall/ghost collisions, and regenerates `pacman.json` and `assets/live-maze.svg`.
+Runs the simulator, verifies zero wall/ghost collisions, and regenerates `pacman.json` and `assets/pacman-live.svg`.
