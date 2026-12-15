@@ -687,37 +687,6 @@ board_svg = render_board_svg(bright=False)
 banner_svg = render_board_svg(bright=True)
 board_uri = urllib.parse.quote(board_svg, safe=":/,;=()'-")
 
-# --- Build Sidebar Pac-Man Arcade Menu Footer Art SVG ---
-sidebar_svg = (
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 118' width='260' height='118'>"
-    "<rect x='8' y='6' width='244' height='104' rx='10' fill='none' stroke='#2b55ff' stroke-width='2' stroke-opacity='.28'/>"
-    "<rect x='13' y='11' width='234' height='94' rx='6' fill='none' stroke='#6690ff' stroke-width='1' stroke-opacity='.14'/>"
-    "<text x='24' y='29' font-family='monospace' font-size='9.5' font-weight='bold' fill='#ffda1a' fill-opacity='.42' letter-spacing='1.5'>1UP</text>"
-    "<text x='130' y='29' text-anchor='middle' font-family='monospace' font-size='9.5' font-weight='bold' fill='#f6f0dc' fill-opacity='.32' letter-spacing='1.5'>HIGH SCORE</text>"
-    "<text x='236' y='29' text-anchor='end' font-family='monospace' font-size='9.5' font-weight='bold' fill='#00e5ff' fill-opacity='.38'>333360</text>"
-    # Mini animated Pac-Man chase across the sidebar menu!
-    "<g fill='#ffb851' fill-opacity='.32'>"
-    "<circle cx='34' cy='58' r='2'/><circle cx='54' cy='58' r='2'/><circle cx='74' cy='58' r='2'/>"
-    "<circle cx='94' cy='58' r='2'/><circle cx='114' cy='58' r='2'/><circle cx='134' cy='58' r='2'/>"
-    "<circle cx='154' cy='58' r='2'/><circle cx='174' cy='58' r='2'/><circle cx='194' cy='58' r='2'/>"
-    "<circle cx='214' cy='58' r='2'/><circle cx='230' cy='58' r='4.2' fill='#ffda1a' fill-opacity='.45'>"
-    "<animate attributeName='fill-opacity' values='.5;.12;.5' dur='.6s' repeatCount='indefinite'/></circle>"
-    "</g>"
-    "<g transform='translate(0,58)'>"
-    "<g><path d='M0,0L7,-5A8,8 0 1,0 7,5Z' fill='#ffda1a' fill-opacity='.55'>"
-    "<animate attributeName='d' values='M0,0L7,-5A8,8 0 1,0 7,5Z;M0,0L8,-.3A8,8 0 1,0 8,.3Z;M0,0L7,-5A8,8 0 1,0 7,5Z' dur='.26s' repeatCount='indefinite'/>"
-    "</path><animateTransform attributeName='transform' type='translate' values='26,0;224,0;26,0' dur='14s' repeatCount='indefinite'/></g>"
-    # Mini ghosts trailing
-    "<circle cx='0' cy='0' r='5.5' fill='#ff2e4c' fill-opacity='.45'><animateTransform attributeName='transform' type='translate' values='44,0;204,0;44,0' dur='14s' repeatCount='indefinite'/></circle>"
-    "<circle cx='0' cy='0' r='5.5' fill='#ffb8ff' fill-opacity='.42'><animateTransform attributeName='transform' type='translate' values='60,0;188,0;60,0' dur='14s' repeatCount='indefinite'/></circle>"
-    "<circle cx='0' cy='0' r='5.5' fill='#00e5ff' fill-opacity='.42'><animateTransform attributeName='transform' type='translate' values='76,0;172,0;76,0' dur='14s' repeatCount='indefinite'/></circle>"
-    "<circle cx='0' cy='0' r='5.5' fill='#ffb851' fill-opacity='.42'><animateTransform attributeName='transform' type='translate' values='92,0;156,0;92,0' dur='14s' repeatCount='indefinite'/></circle>"
-    "</g>"
-    "<text x='130' y='92' text-anchor='middle' font-family='monospace' font-size='9' font-weight='bold' fill='#ffda1a' fill-opacity='.34' letter-spacing='2.2'>PRESS START • CREDIT 01</text>"
-    "</svg>"
-)
-sidebar_uri = urllib.parse.quote(sidebar_svg, safe=":/,;=()'-")
-
 # Mini Pac-Man cursor SVG for active/hovered sidebar menu item!
 pac_cursor_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='14' height='14'><path d='M8,8L14,3.5A7,7 0 1,0 14,12.5Z' fill='#ffda1a'/></svg>"
 pac_cursor_uri = urllib.parse.quote(pac_cursor_svg, safe=":/,;=()'-")
@@ -767,27 +736,26 @@ css = f"""@keyframes pacman-crt-glow {{
   }}
 }}
 
-/* Pac-Man Arcade Menu Sidebar */
+/* Minimal Pac-Man Arcade Menu Sidebar */
 .dark [data-slot="sidebar-inner"] {{
   background-color: #04040b !important;
   background-image:
     repeating-linear-gradient(
       0deg,
-      rgba(255, 232, 168, 0.024) 0px,
-      rgba(255, 232, 168, 0.024) 1px,
+      rgba(255, 232, 168, 0.02) 0px,
+      rgba(255, 232, 168, 0.02) 1px,
       transparent 1px,
       transparent 3px
     ),
-    linear-gradient(180deg, rgba(16, 26, 84, 0.22) 0%, rgba(4, 4, 11, 0.0) 18%, rgba(4, 4, 11, 0.0) 78%, rgba(16, 26, 84, 0.26) 100%),
-    url("data:image/svg+xml,{sidebar_uri}") !important;
-  background-repeat: repeat, no-repeat, no-repeat !important;
-  background-position: 0 0, 0 0, center bottom 46px !important;
-  background-size: auto, 100% 100%, calc(100% - 14px) auto !important;
+    linear-gradient(180deg, rgba(20, 34, 108, 0.22) 0%, rgba(4, 4, 11, 0) 16%, rgba(4, 4, 11, 0) 84%, rgba(20, 34, 108, 0.18) 100%) !important;
+  background-repeat: repeat, no-repeat !important;
+  background-position: 0 0, 0 0 !important;
+  background-size: auto, 100% 100% !important;
   border-right: 2px solid #2448ff !important;
   box-shadow:
     inset -2px 0 0 rgba(99, 140, 255, 0.22),
-    inset 0 2px 0 rgba(255, 218, 26, 0.18),
-    3px 0 18px rgba(31, 57, 207, 0.28) !important;
+    inset 0 1px 0 rgba(255, 218, 26, 0.22),
+    3px 0 18px rgba(31, 57, 207, 0.26) !important;
 }}
 
 /* Pac-Man Menu Thread Rows */
