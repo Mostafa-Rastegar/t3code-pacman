@@ -691,42 +691,141 @@ board_uri = urllib.parse.quote(board_svg, safe=":/,;=()'-")
 pac_cursor_svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' width='14' height='14'><path d='M8,8L14,3.5A7,7 0 1,0 14,12.5Z' fill='#ffda1a'/></svg>"
 pac_cursor_uri = urllib.parse.quote(pac_cursor_svg, safe=":/,;=()'-")
 
-css = f"""@keyframes pacman-crt-glow {{
+
+def _encode_inline_svg(svg: str) -> str:
+    import re
+    compact = re.sub(r"<!--.*?-->", "", svg, flags=re.S)
+    compact = re.sub(r"\s+", " ", compact).replace("> <", "><").strip()
+    return urllib.parse.quote(compact, safe=":/,;=!$&()*+-._~'")
+
+
+def _minify_css(raw_css: str) -> str:
+    import re
+    out = re.sub(r"/\*.*?\*/", "", raw_css, flags=re.S)
+    out = re.sub(r"\s+", " ", out)
+    out = re.sub(r"\s*([{}:;,>+~])\s*", r"\1", out)
+    return out.replace(";}", "}").strip()
+
+
+# Classic red-bordered PAC-MAN arcade marquee banner for the top of the sidebar
+marquee_svg = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 54" width="260" height="54">
+  <defs>
+    <linearGradient id="mqBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f09a24"/>
+      <stop offset="55%" stop-color="#e37c1c"/>
+      <stop offset="100%" stop-color="#c95d16"/>
+    </linearGradient>
+    <linearGradient id="mqText" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff266"/>
+      <stop offset="55%" stop-color="#ffd524"/>
+      <stop offset="100%" stop-color="#f2b212"/>
+    </linearGradient>
+    <filter id="softGlow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <rect x="1.5" y="1.5" width="257" height="51" rx="9" fill="#0b080e" stroke="#c8323e" stroke-width="2.2"/>
+  <rect x="6" y="6" width="248" height="42" rx="6" fill="url(#mqBg)" stroke="#18122b" stroke-width="1.5"/>
+  <rect x="8" y="7.5" width="244" height="10" rx="4" fill="#ffffff" fill-opacity="0.14"/>
+  <g transform="translate(18, 27)">
+    <path d="M-6,6 L-6,-1 A6,6 0 0,1 6,-1 L6,6 L4,4 L2,6 L0,4 L-2,6 L-4,4 Z" fill="#e6323e"/>
+    <circle cx="-2.2" cy="-1.2" r="1.7" fill="#fff"/>
+    <circle cx="2.2" cy="-1.2" r="1.7" fill="#fff"/>
+    <circle cx="-1.5" cy="-1.2" r="0.9" fill="#182a88"/>
+    <circle cx="2.9" cy="-1.2" r="0.9" fill="#182a88"/>
+  </g>
+  <g transform="translate(242, 27)">
+    <path d="M-6,6 L-6,-1 A6,6 0 0,1 6,-1 L6,6 L4,4 L2,6 L0,4 L-2,6 L-4,4 Z" fill="#2ccce4"/>
+    <circle cx="-2.2" cy="-1.2" r="1.7" fill="#fff"/>
+    <circle cx="2.2" cy="-1.2" r="1.7" fill="#fff"/>
+    <circle cx="-2.9" cy="-1.2" r="0.9" fill="#182a88"/>
+    <circle cx="1.5" cy="-1.2" r="0.9" fill="#182a88"/>
+  </g>
+  <g filter="url(#softGlow)">
+    <text x="132" y="36.5" text-anchor="middle" font-family="'Arial Black', 'Impact', system-ui, sans-serif" font-weight="900" font-size="25" letter-spacing="2.2" fill="#1c1540" stroke="#1c1540" stroke-width="5" stroke-linejoin="round">PAC-MAN</text>
+    <text x="130" y="34.5" text-anchor="middle" font-family="'Arial Black', 'Impact', system-ui, sans-serif" font-weight="900" font-size="25" letter-spacing="2.2" fill="url(#mqText)" stroke="#1a1236" stroke-width="2" paint-order="stroke">PAC-MAN</text>
+  </g>
+  <circle cx="11" cy="11" r="1.4" fill="#ffe299" fill-opacity="0.7"/>
+  <circle cx="249" cy="11" r="1.4" fill="#ffe299" fill-opacity="0.7"/>
+  <circle cx="11" cy="43" r="1.4" fill="#ffe299" fill-opacity="0.7"/>
+  <circle cx="249" cy="43" r="1.4" fill="#ffe299" fill-opacity="0.7"/>
+</svg>
+"""
+
+# Classic arcade footer HUD (3 Pac-Man lives + READY! + strawberry & cherries)
+footer_hud_svg = """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 30" width="260" height="30">
+  <rect x="0.5" y="0.5" width="259" height="29" rx="7" fill="#0d0911" stroke="#b83240" stroke-opacity="0.45" stroke-width="1"/>
+  <g transform="translate(18, 15)"><path d="M0,0 L5.8,-3.6 A6.8,6.8 0 1,0 5.8,3.6 Z" fill="#ffd836"/></g>
+  <g transform="translate(36, 15)"><path d="M0,0 L5.8,-3.6 A6.8,6.8 0 1,0 5.8,3.6 Z" fill="#ffd836"/></g>
+  <g transform="translate(54, 15)"><path d="M0,0 L5.8,-3.6 A6.8,6.8 0 1,0 5.8,3.6 Z" fill="#ffd836" fill-opacity="0.88"/></g>
+  <circle cx="72" cy="15" r="1.7" fill="#f5c27a" fill-opacity="0.6"/>
+  <circle cx="82" cy="15" r="1.7" fill="#f5c27a" fill-opacity="0.6"/>
+  <text x="130" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-weight="800" font-size="11.5" letter-spacing="2.4" fill="#ffd836">READY!</text>
+  <circle cx="178" cy="15" r="1.7" fill="#f5c27a" fill-opacity="0.6"/>
+  <circle cx="188" cy="15" r="1.7" fill="#f5c27a" fill-opacity="0.6"/>
+  <g transform="translate(232, 16)">
+    <path d="M-4,-1 Q-1,-9 7,-10 M5,0 Q6,-7 7,-10" fill="none" stroke="#58d66a" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="-4.5" cy="3" r="4.6" fill="#e63244"/>
+    <circle cx="-6" cy="1.5" r="1.2" fill="#ffd6dc" fill-opacity="0.8"/>
+    <circle cx="4.5" cy="4.2" r="4.6" fill="#d92638"/>
+    <circle cx="3" cy="2.7" r="1.2" fill="#ffd6dc" fill-opacity="0.8"/>
+  </g>
+  <g transform="translate(210, 16)">
+    <path d="M0,7 Q-5.5,3 -5,-2 Q-4.5,-5.5 0,-5 Q4.5,-5.5 5,-2 Q5.5,3 0,7 Z" fill="#e84052"/>
+    <path d="M-3.5,-5 Q0,-8 3.5,-5" fill="none" stroke="#58d66a" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="-2" cy="-1" r="0.8" fill="#ffe8c2"/>
+    <circle cx="2" cy="-0.5" r="0.8" fill="#ffe8c2"/>
+    <circle cx="0" cy="2.5" r="0.8" fill="#ffe8c2"/>
+  </g>
+</svg>
+"""
+
+marquee_uri = _encode_inline_svg(marquee_svg)
+footer_hud_uri = _encode_inline_svg(footer_hud_svg)
+
+raw_css = f"""@keyframes pacman-soft-focus {{
   0%, 100% {{
     box-shadow:
-      inset 0 0 0 1px rgba(92, 136, 255, 0.34),
-      0 0 14px rgba(38, 78, 255, 0.24),
-      0 0 2px rgba(255, 218, 26, 0.16);
+      inset 0 0 0 1px rgba(112, 146, 218, 0.24),
+      0 6px 22px rgba(0, 0, 0, 0.45),
+      0 0 12px rgba(77, 116, 201, 0.16);
   }}
   50% {{
     box-shadow:
-      inset 0 0 0 1px rgba(114, 154, 255, 0.48),
-      0 0 18px rgba(47, 91, 255, 0.34),
-      0 0 6px rgba(255, 218, 26, 0.28);
+      inset 0 0 0 1px rgba(242, 203, 61, 0.26),
+      0 6px 24px rgba(0, 0, 0, 0.48),
+      0 0 14px rgba(242, 203, 61, 0.14);
   }}
 }}
 
-/* Live 60s Pac-Man Arcade Gameplay Backdrop + Warm CRT Scanlines */
+/* Live 180s Pac-Man Arcade Gameplay Backdrop + Gentle Eye-Comfort Veil */
 .dark [data-workspace-area="conversation"] {{
-  background-color: #04040a !important;
+  background-color: #070810 !important;
   background-image:
+    linear-gradient(
+      180deg,
+      rgba(7, 8, 16, 0.48) 0%,
+      rgba(7, 8, 16, 0.34) 45%,
+      rgba(7, 8, 16, 0.48) 100%
+    ),
     repeating-linear-gradient(
       0deg,
-      rgba(255, 232, 168, 0.022) 0px,
-      rgba(255, 232, 168, 0.022) 1px,
+      rgba(255, 236, 185, 0.011) 0px,
+      rgba(255, 236, 185, 0.011) 1px,
       transparent 1px,
       transparent 3px
     ),
     radial-gradient(
-      ellipse 80% 55% at 50% 0%,
-      rgba(45, 91, 255, 0.10) 0%,
-      rgba(255, 196, 61, 0.03) 45%,
-      transparent 78%
+      ellipse 85% 65% at 50% 45%,
+      transparent 35%,
+      rgba(5, 6, 12, 0.52) 100%
     ),
     url("data:image/svg+xml,{board_uri}") !important;
-  background-repeat: repeat, no-repeat, no-repeat !important;
-  background-position: 0 0, center center, center center !important;
-  background-size: auto, 100% 100%, contain !important;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat !important;
+  background-position: 0 0, 0 0, center center, center center !important;
+  background-size: 100% 100%, auto, 100% 100%, contain !important;
   animation: none !important;
 }}
 
@@ -736,37 +835,67 @@ css = f"""@keyframes pacman-crt-glow {{
   }}
 }}
 
-/* Minimal Pac-Man Arcade Menu Sidebar */
+/* Pac-Man Red Arcade Cabinet Sidebar + Top Marquee + Bottom HUD */
 .dark [data-slot="sidebar-inner"] {{
-  background-color: #04040b !important;
+  background-color: #09070d !important;
   background-image:
     repeating-linear-gradient(
       0deg,
-      rgba(255, 232, 168, 0.02) 0px,
-      rgba(255, 232, 168, 0.02) 1px,
+      rgba(255, 224, 178, 0.012) 0px,
+      rgba(255, 224, 178, 0.012) 1px,
       transparent 1px,
       transparent 3px
     ),
-    linear-gradient(180deg, rgba(20, 34, 108, 0.22) 0%, rgba(4, 4, 11, 0) 16%, rgba(4, 4, 11, 0) 84%, rgba(20, 34, 108, 0.18) 100%) !important;
+    linear-gradient(
+      180deg,
+      rgba(168, 36, 52, 0.14) 0%,
+      rgba(9, 7, 13, 0) 18%,
+      rgba(9, 7, 13, 0) 82%,
+      rgba(168, 36, 52, 0.12) 100%
+    ) !important;
   background-repeat: repeat, no-repeat !important;
   background-position: 0 0, 0 0 !important;
   background-size: auto, 100% 100% !important;
-  border-right: 2px solid #2448ff !important;
+  border-right: 1.5px solid rgba(204, 52, 66, 0.44) !important;
   box-shadow:
-    inset -2px 0 0 rgba(99, 140, 255, 0.22),
-    inset 0 1px 0 rgba(255, 218, 26, 0.22),
-    3px 0 18px rgba(31, 57, 207, 0.26) !important;
+    inset -1px 0 0 rgba(242, 203, 61, 0.12),
+    2px 0 18px rgba(0, 0, 0, 0.45) !important;
+}}
+
+.dark [data-slot="sidebar-inner"] [data-slot="sidebar-group"]:not([data-slot="sidebar-content"] *)::before {{
+  content: "" !important;
+  display: block !important;
+  width: 100% !important;
+  height: 48px !important;
+  margin: 2px 0 8px 0 !important;
+  border-radius: 9px !important;
+  background: url("data:image/svg+xml,{marquee_uri}") center / contain no-repeat !important;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.5)) !important;
+  pointer-events: none !important;
+}}
+
+.dark [data-slot="sidebar-inner"] [data-slot="input-group"],
+.dark [data-slot="sidebar-inner"] [data-slot="sidebar-group"]:not([data-slot="sidebar-content"] *) div:has(> [data-slot="input-control"]) {{
+  background: rgba(18, 13, 22, 0.85) !important;
+  border-color: rgba(196, 54, 68, 0.30) !important;
+  border-radius: 9px !important;
+}}
+
+.dark [data-slot="sidebar-inner"] [data-slot="input-group"]:focus-within,
+.dark [data-slot="sidebar-inner"] [data-slot="sidebar-group"]:not([data-slot="sidebar-content"] *) div:has(> [data-slot="input-control"]):focus-within {{
+  border-color: rgba(242, 203, 61, 0.58) !important;
+  box-shadow: 0 0 0 2px rgba(242, 203, 61, 0.14) !important;
 }}
 
 /* Pac-Man Menu Thread Rows */
 .dark [data-thread-item] {{
   position: relative !important;
-  border: 1.5px solid rgba(36, 72, 255, 0.28) !important;
-  background: rgba(5, 7, 19, 0.90) !important;
+  border: 1px solid rgba(196, 56, 70, 0.24) !important;
+  background: rgba(16, 12, 20, 0.84) !important;
   border-radius: 10px !important;
   margin-bottom: 4px !important;
   padding-left: 22px !important;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease !important;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
 }}
 
 .dark [data-thread-item]::before {{
@@ -774,20 +903,20 @@ css = f"""@keyframes pacman-crt-glow {{
   position: absolute !important;
   left: 7px !important;
   top: 50% !important;
-  width: 6px !important;
-  height: 6px !important;
+  width: 5.5px !important;
+  height: 5.5px !important;
   transform: translateY(-50%) !important;
   border-radius: 999px !important;
-  background: rgba(255, 184, 81, 0.45) !important;
+  background: rgba(245, 194, 118, 0.48) !important;
   transition: all 140ms ease !important;
 }}
 
 .dark [data-thread-item]:hover {{
-  background: linear-gradient(90deg, rgba(24, 38, 108, 0.65) 0%, rgba(10, 14, 38, 0.85) 100%) !important;
-  border-color: rgba(76, 116, 255, 0.72) !important;
+  background: linear-gradient(90deg, rgba(168, 38, 52, 0.24) 0%, rgba(22, 14, 24, 0.90) 100%) !important;
+  border-color: rgba(218, 66, 80, 0.52) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(114, 154, 255, 0.2),
-    0 0 12px rgba(47, 91, 255, 0.26) !important;
+    inset 0 0 0 1px rgba(242, 203, 61, 0.10),
+    0 2px 10px rgba(0, 0, 0, 0.35) !important;
 }}
 
 .dark [data-thread-item]:hover::before {{
@@ -801,11 +930,11 @@ css = f"""@keyframes pacman-crt-glow {{
 .dark [data-thread-item][data-active="true"],
 .dark [data-thread-item][aria-current="page"],
 .dark [data-thread-item][data-selected="true"] {{
-  background: linear-gradient(90deg, rgba(32, 54, 152, 0.72) 0%, rgba(12, 18, 52, 0.92) 100%) !important;
-  border-color: #3d6bff !important;
+  background: linear-gradient(90deg, rgba(186, 40, 56, 0.36) 0%, rgba(36, 16, 26, 0.92) 100%) !important;
+  border-color: rgba(232, 74, 86, 0.72) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 218, 26, 0.28),
-    0 0 14px rgba(47, 91, 255, 0.36) !important;
+    inset 0 0 0 1px rgba(242, 203, 61, 0.26),
+    0 3px 12px rgba(168, 32, 46, 0.22) !important;
 }}
 
 .dark [data-thread-item][data-active="true"]::before,
@@ -816,91 +945,141 @@ css = f"""@keyframes pacman-crt-glow {{
   left: 5px !important;
   border-radius: 0 !important;
   background: url("data:image/svg+xml,{pac_cursor_uri}") center / contain no-repeat !important;
-  filter: drop-shadow(0 0 4px rgba(255, 218, 26, 0.7)) !important;
+  filter: drop-shadow(0 0 4px rgba(255, 216, 54, 0.6)) !important;
 }}
 
 .dark [data-slot="project-monogram"] {{
-  border: 1.5px solid rgba(69, 112, 255, 0.65) !important;
-  box-shadow: 0 0 8px rgba(47, 91, 255, 0.3), inset 0 1px 0 rgba(255, 218, 26, 0.32) !important;
+  border: 1px solid rgba(208, 62, 76, 0.45) !important;
+  box-shadow: 0 0 8px rgba(176, 38, 52, 0.2), inset 0 1px 0 rgba(242, 203, 61, 0.22) !important;
+}}
+
+.dark [data-sidebar-row="shelf:settled"] {{
+  border-top: 1px solid rgba(196, 56, 70, 0.22) !important;
+  color: #d6cbd4 !important;
+}}
+
+.dark [data-slot="sidebar-footer"] {{
+  position: relative !important;
+  border-top: 1px solid rgba(196, 56, 70, 0.26) !important;
+  background: linear-gradient(180deg, rgba(18, 11, 20, 0.85) 0%, rgba(10, 7, 13, 0.96) 100%) !important;
+}}
+
+.dark [data-slot="sidebar-footer"]::before {{
+  content: "" !important;
+  display: block !important;
+  width: 100% !important;
+  height: 30px !important;
+  margin: 2px 0 6px 0 !important;
+  background: url("data:image/svg+xml,{footer_hud_uri}") center / contain no-repeat !important;
+  pointer-events: none !important;
 }}
 
 /* Chat Header */
 .dark [data-chat-header] {{
-  background: rgba(6, 7, 17, 0.92) !important;
-  border-bottom: 1.5px solid #2444e8 !important;
+  background: rgba(10, 11, 20, 0.92) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid rgba(82, 116, 192, 0.34) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 218, 26, 0.16),
-    0 2px 14px rgba(31, 57, 207, 0.22) !important;
+    inset 0 1px 0 rgba(242, 203, 61, 0.08),
+    0 2px 12px rgba(0, 0, 0, 0.35) !important;
 }}
 
-/* Maze-framed composer card with warm CRT focus glow */
+/* Composer card with soft calm slate-blue border */
 .dark [data-slot="composer-host"] {{
-  background: rgba(7, 9, 23, 0.94) !important;
-  border: 1.5px solid #294cff !important;
+  background: rgba(12, 14, 24, 0.95) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(88, 122, 198, 0.38) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(92, 136, 255, 0.24),
-    inset 0 1px 0 rgba(255, 218, 26, 0.14),
-    0 0 14px rgba(31, 57, 207, 0.25) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.45) !important;
   transition: border-color 160ms ease, box-shadow 160ms ease !important;
 }}
 
 .dark [data-slot="composer-host"]:focus-within {{
-  border-color: #4c74ff !important;
-  animation: pacman-crt-glow 3.6s ease-in-out infinite !important;
+  border-color: rgba(114, 152, 226, 0.62) !important;
+  animation: pacman-soft-focus 4.5s ease-in-out infinite !important;
 }}
 
-/* User message bubble: electric blue maze box */
+/* User message bubble: calm dark slate-indigo glass */
 .dark [data-user-message-bubble] {{
-  background: rgba(10, 16, 46, 0.92) !important;
-  border: 1.5px solid #2a4dff !important;
+  background: rgba(20, 27, 50, 0.93) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(102, 138, 212, 0.38) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(102, 144, 255, 0.22),
-    0 0 12px rgba(31, 57, 207, 0.22) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 6px 20px rgba(0, 0, 0, 0.38) !important;
+  color: #f4f3ec !important;
 }}
 
-/* High-contrast CRT reading scrim behind assistant messages & work rows */
-.dark [data-message-role="assistant"],
+/* High-contrast frosted dark reading card for assistant messages & work rows */
+.dark [data-message-role="assistant"] {{
+  background: transparent !important;
+  box-shadow: none !important;
+}}
+
+.dark [data-message-role="assistant"] .chat-markdown {{
+  background: rgba(11, 13, 22, 0.93) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(98, 128, 194, 0.22) !important;
+  border-radius: 14px !important;
+  padding: 15px 19px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 26px rgba(0, 0, 0, 0.48) !important;
+  color: #f0eee6 !important;
+  line-height: 1.65 !important;
+}}
+
 .dark [data-timeline-row-kind="work"] {{
-  background: rgba(4, 5, 14, 0.84) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 0 20px rgba(4, 5, 14, 0.72) !important;
-}}
-
-/* Assistant markdown: crisp high-contrast text + warm CRT phosphor highlights */
-.dark .chat-markdown {{
-  color: #fcfaf2 !important;
+  background: rgba(12, 14, 24, 0.88) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(92, 120, 184, 0.18) !important;
+  border-radius: 10px !important;
+  padding: 4px 10px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
 }}
 
 .dark .chat-markdown h1,
 .dark .chat-markdown h2,
 .dark .chat-markdown h3 {{
-  color: #fff6d1 !important;
-  text-shadow: 0 0 10px rgba(255, 218, 26, 0.16) !important;
+  color: #faeec4 !important;
+  text-shadow: none !important;
+}}
+
+.dark .chat-markdown strong {{
+  color: #faf7ee !important;
 }}
 
 .dark .chat-markdown a {{
-  color: #5ee9ff !important;
-  text-decoration-color: rgba(94, 233, 255, 0.45) !important;
+  color: #79d8f0 !important;
+  text-decoration-color: rgba(121, 216, 240, 0.4) !important;
 }}
 
 .dark .chat-markdown a:hover {{
-  color: #ffda1a !important;
-  text-decoration-color: rgba(255, 218, 26, 0.75) !important;
+  color: #f5ce47 !important;
+  text-decoration-color: rgba(245, 206, 71, 0.72) !important;
 }}
 
 .dark .chat-markdown :not(pre) > code {{
-  background: rgba(16, 24, 68, 0.85) !important;
-  color: #ffd37a !important;
-  border: 1px solid rgba(47, 91, 255, 0.42) !important;
+  background: rgba(24, 34, 62, 0.86) !important;
+  color: #f3cf78 !important;
+  border: 1px solid rgba(98, 132, 204, 0.30) !important;
+  border-radius: 5px !important;
+  padding: 1px 5px !important;
 }}
 
 .dark .chat-markdown-codeblock {{
-  background: rgba(5, 6, 18, 0.96) !important;
-  border: 1.5px solid #2240d9 !important;
+  background: rgba(8, 10, 18, 0.96) !important;
+  border: 1px solid rgba(88, 120, 192, 0.32) !important;
+  border-radius: 10px !important;
   box-shadow:
-    inset 0 0 0 1px rgba(88, 128, 255, 0.18),
-    inset 0 1px 0 rgba(255, 218, 26, 0.14),
-    0 0 12px rgba(28, 52, 189, 0.2) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 4px 14px rgba(0, 0, 0, 0.38) !important;
 }}
 
 /* Popups, dialogs, menus, details cards, terminal drawer */
@@ -909,67 +1088,67 @@ css = f"""@keyframes pacman-crt-glow {{
 .dark [data-slot="menu-popup"],
 .dark [data-slot="tooltip-popup"],
 .dark [data-thread-details-card] {{
-  background: rgba(9, 12, 30, 0.97) !important;
-  border: 1.5px solid #294cff !important;
+  background: rgba(13, 15, 27, 0.96) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(96, 128, 198, 0.34) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(99, 140, 255, 0.24),
-    0 8px 28px rgba(0, 0, 0, 0.7),
-    0 0 16px rgba(31, 57, 207, 0.28) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px rgba(0, 0, 0, 0.62) !important;
 }}
 
 .dark [data-thread-terminal-drawer] {{
-  border-top: 1.5px solid #294cff !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 218, 26, 0.16),
-    0 -4px 18px rgba(31, 57, 207, 0.24) !important;
+  border-top: 1px solid rgba(88, 122, 196, 0.34) !important;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.42) !important;
 }}
 
 /* Interactive controls */
 .dark [data-slot="input"],
 .dark [data-slot="select-trigger"] {{
-  border-color: rgba(47, 91, 255, 0.65) !important;
+  border-color: rgba(92, 124, 196, 0.38) !important;
 }}
 
 .dark [data-slot="input"]:focus,
 .dark [data-slot="select-trigger"]:focus-visible,
 .dark [data-slot="button"]:focus-visible,
 .dark [data-slot="switch"]:focus-visible {{
-  outline-color: #ffda1a !important;
-  box-shadow: 0 0 0 2px rgba(255, 218, 26, 0.32), 0 0 12px rgba(255, 218, 26, 0.2) !important;
+  outline-color: #f2cb3d !important;
+  box-shadow: 0 0 0 2px rgba(242, 203, 61, 0.24) !important;
 }}
 
 .dark [data-slot="button"]:hover {{
-  box-shadow: 0 0 10px rgba(47, 91, 255, 0.26) !important;
+  box-shadow: 0 0 8px rgba(92, 124, 196, 0.18) !important;
 }}
 
-/* Arcade scrollbars */
+/* Calm arcade scrollbars */
 .dark ::-webkit-scrollbar {{
   width: 8px;
   height: 8px;
 }}
 
 .dark ::-webkit-scrollbar-thumb {{
-  background: rgba(41, 76, 255, 0.55) !important;
+  background: rgba(88, 118, 188, 0.40) !important;
   border-radius: 999px;
 }}
 
 .dark ::-webkit-scrollbar-thumb:hover {{
-  background: rgba(255, 218, 26, 0.8) !important;
+  background: rgba(242, 203, 61, 0.70) !important;
 }}
 
 .dark [data-slot="scroll-area-thumb"] {{
-  background: rgba(41, 76, 255, 0.58) !important;
+  background: rgba(88, 118, 188, 0.42) !important;
 }}
 
 .dark [data-slot="scroll-area-thumb"]:hover {{
-  background: rgba(255, 218, 26, 0.85) !important;
+  background: rgba(242, 203, 61, 0.72) !important;
 }}
 
-/* Crisp geometric arcade icon strokes */
 .dark svg.lucide {{
-  stroke-width: 1.85;
+  stroke-width: 1.8;
 }}
 """
+
+css = _minify_css(raw_css)
 
 print(f"Board SVG: {len(board_svg)} raw -> {len(board_uri)} encoded")
 print(f"Total CSS length: {len(css)} chars (limit: 100000)")
@@ -983,23 +1162,71 @@ banner_p = Path(__file__).resolve().parent.parent / "assets" / "pacman-live.svg"
 banner_p.parent.mkdir(parents=True, exist_ok=True)
 banner_p.write_text(banner_svg)
 data = json.load(open(p))
-# Boost text contrast across all roles for effortless readability
+data["canvas"] = "#070810"
+data["accent"] = "#4d74c9"
+# Calm eye-friendly palette: red-cabinet sidebar + desaturated arcade slate-blue chat + warm off-white text
 data["colors"].update({
-    "text": "#fcfaf2",
-    "textMuted": "#c8cde0",
-    "mutedForeground": "#bcc2d8",
-    "secondaryLabel": "#d4d8ea",
-    "placeholder": "#969ebc",
-    "iconMuted": "#98a8e0",
-    "messageForeground": "#ffffff",
-    "codeForeground": "#faf8f0",
-    "terminalForeground": "#faf8f0",
-    "sidebarForeground": "#faf8f0",
-    "sidebarMutedForeground": "#b6bdd8",
-    "toolbarForeground": "#fcfaf2",
-    "toolbarControlForeground": "#f2f5ff",
-    "accentSurfaceForeground": "#c8daff",
-    "secondaryForeground": "#f5f2e6",
+    "accent": "#4d74c9",
+    "accentForeground": "#f4f6fc",
+    "accentSurface": "#182445",
+    "accentSurfaceForeground": "#d2def7",
+    "border": "#2a3b66",
+    "canvas": "#070810",
+    "chrome": "#0a0a12",
+    "codeBackground": "#090b14",
+    "codeForeground": "#f0eee6",
+    "error": "#e34254",
+    "errorForeground": "#fff4f6",
+    "errorSurface": "#2b1016",
+    "focus": "#f2cb3d",
+    "iconMuted": "#9ea7c2",
+    "input": "#0e111f",
+    "messageAction": "#161f3b",
+    "messageActionForeground": "#d8e0f5",
+    "messageActionHover": "#212e54",
+    "messageForeground": "#f2f0e8",
+    "messageSurface": "#131b33",
+    "muted": "#111321",
+    "mutedForeground": "#b0b6ca",
+    "placeholder": "#868ea8",
+    "searchMatchActiveBackground": "#f2cb3d",
+    "searchMatchActiveForeground": "#0a0a12",
+    "searchMatchBackground": "#3d3210",
+    "searchMatchForeground": "#fae482",
+    "secondary": "#141829",
+    "secondaryForeground": "#eceae0",
+    "secondaryLabel": "#c9cedf",
+    "sidebar": "#09070d",
+    "sidebarBorder": "#6b232e",
+    "sidebarControlSurface": "#16101b",
+    "sidebarForeground": "#f0eee6",
+    "sidebarMutedForeground": "#b5a8b2",
+    "sidebarRowActive": "#2b141c",
+    "sidebarRowHover": "#1c1119",
+    "sidebarRowSelected": "#361822",
+    "surface": "#0b0d17",
+    "surfaceOverlay": "#111424",
+    "surfaceRaised": "#131729",
+    "terminalBackground": "#06070d",
+    "terminalCursor": "#f2cb3d",
+    "terminalForeground": "#f0eee6",
+    "terminalScrollbar": "#384c80",
+    "terminalScrollbarHover": "#5c7bc2",
+    "terminalSelection": "#263a6e",
+    "text": "#f0eee6",
+    "textMuted": "#b7bdd1",
+    "toolbar": "#0a0b14",
+    "toolbarBorder": "#2a3b66",
+    "toolbarControl": "#14192e",
+    "toolbarControlForeground": "#eaeef9",
+    "toolbarControlHover": "#1f2847",
+    "toolbarForeground": "#f0eee6",
+    "update": "#5ecce6",
+    "updateForeground": "#07131a",
+    "updateSurface": "#102833",
+    "warning": "#f2cb3d",
+    "warningForeground": "#0b0a08",
+    "warningSurface": "#2e260c",
 })
 data["css"] = css
 json.dump(data, open(p, "w"), indent=2)
